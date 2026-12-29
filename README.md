@@ -32,8 +32,9 @@ python -m unittest discover -s tests -v
 cp .env.example .env
 python cli.py --resume data/sample_resume.txt --jd data/sample_jd.txt
 
-# 4) 起网页
-streamlit run app.py                    # 浏览器打开 http://localhost:8501
+# 4) 起网页（两个界面，任选）
+streamlit run app.py                    # 分步版：输入页 → 逐题页 → 报告页
+streamlit run chat_app.py               # 对话版：像聊天，一问一答，侧边栏能看到 Agent 调了哪些工具
 ```
 
 ## 三种用法（别人怎么用）
@@ -51,6 +52,10 @@ streamlit run app.py                    # 浏览器打开 http://localhost:8501
 1. 打开链接；
 2. 粘贴简历正文（先把姓名、电话、学校、公司名替换为占位符）与 JD（可空），点「开始」；
 3. 逐条作答，答完得到评分卡、薄弱点、改写建议，可下载 Markdown 复盘报告。
+
+两个界面任选其一作为主文件部署：
+- `app.py` 分步版：输入页 → 逐题页 → 报告页；
+- `chat_app.py` 对话版：像和一个面试官聊天，只显示一问一答；侧边栏展示 Agent 在准备与收尾阶段自己选的工具（如 `extract_claims → search_question_bank → generate_questions`、`score_session → rewrite_suggestions → finish`）。
 
 网页版用的是部署者的 key，费用由部署者承担；简历只存在本次会话内存里，刷新或关闭即清空。
 
@@ -113,7 +118,8 @@ LLM_MODEL = "deepseek-flash"
 
 ```
 resume-prober/
-  app.py              Streamlit 页面
+  app.py              Streamlit 分步版页面（输入 → 逐题 → 报告）
+  chat_app.py         Streamlit 对话版页面（聊天式问答 + 侧边栏 Agent 工具调用记录）
   cli.py              命令行版（先跑通它，再上网页）
   mcp_server.py       MCP Server 入口（把 6 个工具暴露给 DeepSeek Harness / Claude 等客户端）
   agent/

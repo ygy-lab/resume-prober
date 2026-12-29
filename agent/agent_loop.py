@@ -132,8 +132,11 @@ def agent_prep(session: loop.Session, max_steps: int = MAX_STEPS) -> AgentTrace:
         if llm.is_mock():
             call = _mock_prep_call(session, trace.steps)
         else:
-            out = llm.chat_tools(messages, TOOLS)
-            call = out["tool_calls"][0] if out["tool_calls"] else None
+            try:
+                out = llm.chat_tools(messages, TOOLS)
+                call = out["tool_calls"][0] if out["tool_calls"] else None
+            except Exception:  # noqa: BLE001  网络/超时：走下方兜底直接生成
+                call = None
         if not call:
             break
         name, args = call["name"], call.get("arguments", {}) or {}
@@ -159,8 +162,11 @@ def agent_judge(session: loop.Session, q: loop.Question, answer: str, layer: int
             {"role": "system", "content": AGENT_SYSTEM},
             {"role": "user", "content": f"用户对第 {q.id} 题（{q.type}）第 {layer} 层的回答是：{answer}\n请调用 judge_answer 判定。"},
         ]
-        out = llm.chat_tools(messages, TOOLS)
-        call = out["tool_calls"][0] if out["tool_calls"] else None
+        try:
+            out = llm.chat_tools(messages, TOOLS)
+            call = out["tool_calls"][0] if out["tool_calls"] else None
+        except Exception:  # noqa: BLE001  网络/超时：不让页面挂住，直接走固定判定
+            call = None
     if not call or call.get("name") != "judge_answer":
         return loop.judge(session, q, answer, layer=layer)
     args = call.get("arguments", {}) or {}
@@ -179,8 +185,11 @@ def agent_finalize(session: loop.Session, max_steps: int = 6):
         if llm.is_mock():
             call = _mock_final_call(session, trace.steps)
         else:
-            out = llm.chat_tools(messages, TOOLS)
-            call = out["tool_calls"][0] if out["tool_calls"] else None
+            try:
+                out = llm.chat_tools(messages, TOOLS)
+                call = out["tool_calls"][0] if out["tool_calls"] else None
+            except Exception:  # noqa: BLE001  网络/超时：走下方兜底直接算分
+                call = None
         if not call:
             break
         name, args = call["name"], call.get("arguments", {}) or {}
