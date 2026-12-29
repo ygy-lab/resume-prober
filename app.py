@@ -34,7 +34,14 @@ st.caption("上传简历 + 粘贴 JD。它只做一件事：盯着简历里没�
 stage = st.session_state.stage
 
 if stage == "input":
-    resume = st.text_area("简历（粘贴文字）", height=240, placeholder="把简历文字粘进来……")
+    st.info(
+        "使用前请先把简历里的姓名、电话、学校、公司名换成占位符（如「张同学」「X 公司」）。"
+        "本工具不保存简历：内容只存在本次会话内存，刷新或关闭页面即清空；作答时会发送给模型接口用于生成追问。"
+    )
+    resume = st.text_area(
+        "简历（粘贴文字）", height=240,
+        placeholder="把简历文字粘进来……只贴项目/实习经历段也可以（先替换姓名、电话、公司名）",
+    )
     jd = st.text_area("JD（可选）", height=140, placeholder="粘贴岗位描述；不填则按通用 AI 产品岗提问")
     mock = st.toggle("演示模式（不调用模型，用内置样例）", value=False)
     if st.button("开始追问", type="primary", disabled=not resume.strip()):
