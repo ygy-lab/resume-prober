@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+data/inputs/
+eval/outputs.csv
+
+# 本地生成的演示报告
+report_real.md
+report_agent.md

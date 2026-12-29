@@ -1,0 +1,102 @@
+# 追问机（resume-prober）
+
+> 上传简历 + 粘贴 JD，它只做一件事：盯着简历里**没有口径的数字**追问到答不上来，然后给评分卡和改写建议。
+
+## 它做什么
+
+1. 输入简历文字 + JD（可选）；
+2. 生成 8 条追问：**口径 / 样本 / 归因 / 边界** 四类，每条引用简历原句；
+3. 你逐条作答 → 判定「答到了 / 没答到 / 答偏了」→ 没答到追问下一层（最多 3 层）；
+4. 评分卡：口径完整度、证据强度、归因深度（**规则计算，模型不拍分**）；
+5. 薄弱点 Top 3 + 改写建议 + 可复制的 Markdown 复盘报告。
+
+## 快速开始（零安装先跑演示模式）
+
+```bash
+cd resume-prober
+python -m venv .venv
+source .venv/Scripts/activate          # PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 1) 不花钱、不联网：用内置样例跑完一轮
+MOCK=1 python cli.py --resume data/sample_resume.txt --jd data/sample_jd.txt --scripted
+# PowerShell: $env:MOCK="1"; python cli.py --resume data/sample_resume.txt --jd data/sample_jd.txt --scripted
+
+# 1b) Agent 模式：模型用 function calling 选工具（MOCK 下用脚本化计划代替）
+MOCK=1 python cli.py --agent --resume data/sample_resume.txt --jd data/sample_jd.txt --scripted
+
+# 2) 规则单测
+python -m unittest discover -s tests -v
+
+# 3) 接真实模型：复制 .env 并填入 key
+cp .env.example .env
+python cli.py --resume data/sample_resume.txt --jd data/sample_jd.txt
+
+# 4) 起网页
+streamlit run app.py                    # 浏览器打开 http://localhost:8501
+```
+
+## 换模型只改 `.env` 三行
+
+| 平台 | LLM_BASE_URL | LLM_MODEL | 备注 |
+|---|---|---|---|
+| DeepSeek（默认） | `https://api.deepseek.com` | `deepseek-flash` | 官方已下线 `deepseek-chat` / `deepseek-reasoner`，别用旧名字 |
+| 阿里云百炼 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | 新用户每模型 100 万 tokens 免费（90 天） |
+| 火山方舟（豆包） | `https://ark.cn-beijing.volces.com/api/v3` | 控制台里的模型 / 接入点 ID | 每款语言模型 50 万 tokens 免费额度 |
+
+三家都是 OpenAI 兼容接口，代码不用改。
+
+## 部署到 Streamlit Community Cloud
+
+1. 推到 GitHub（Public）；
+2. share.streamlit.io → New app → 选仓库 / `main` / `app.py`；
+3. Advanced settings → Secrets：
+
+```toml
+LLM_API_KEY = "sk-..."
+LLM_BASE_URL = "https://api.deepseek.com"
+LLM_MODEL = "deepseek-flash"
+```
+
+## 评测
+
+- `eval/cases.csv`：评测集（`case_id, resume, jd, good_questions, weak_points`）
+- `python eval/run_eval.py` 生成 `eval/outputs.csv`；人工把 `hit`、`weak_covered` 填 0/1；
+- `python eval/run_eval.py --score` 输出**追问命中率**、**薄弱点召回率**；
+- 成本与时延：`cli.py` 结束时会打印调用次数、估算成本、累计模型耗时。
+
+## 目录结构
+
+```
+resume-prober/
+  app.py              Streamlit 页面
+  cli.py              命令行版（先跑通它，再上网页）
+  mcp_server.py       MCP Server 入口（把 6 个工具暴露给 DeepSeek Harness / Claude 等客户端）
+  agent/
+    llm.py            OpenAI 兼容客户端（DeepSeek / 通义 / 豆包），MOCK 模式
+    prompts.py        三段 Prompt（追问生成 / 判定+追问 / 改写建议）
+    rubric.py         评分规则（纯函数）
+    tools.py          抽数字、追问库检索
+    loop.py           固定流程（workflow）：会话流程、报告生成、护栏
+    agent_loop.py     Agent 内核（function calling 选工具）：agent_prep / agent_judge / agent_finalize
+  eval/               评测集与评测脚本
+  data/               样例简历、样例 JD、追问库种子
+  tests/              规则单测（12 个）
+```
+
+## 不做清单
+
+登录系统、语音面试、岗位抓取与投递、多 Agent 群面、App / 小程序。变体只进 Roadmap，不做。
+
+## Roadmap
+
+- v0.2：先抽数字（`extract_numeric_claims`）再生成追问；追问库检索（`search_cases`）接入 prompt；
+- v0.3：Agent 内核（`agent_loop.py`，已可用 `--agent` 试跑）+ MCP Server 入口（`mcp_server.py`）+ 扣子/TRAE 轻量版发布版；
+- v0.4：多 Agent 群面版；HR 批量审简历版；英文版。
+
+## 注意
+
+- 不要把 `.env` 和 `data/inputs/` 提交到 GitHub（`.gitignore` 已排除）；
+- 简历数据请脱敏后再放进 `eval/` 或 README。
+
+License: MIT
