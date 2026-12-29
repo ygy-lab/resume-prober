@@ -36,7 +36,7 @@ TOOLS = [
         "name": "search_question_bank", "description": "在追问库里检索相似的真实追问",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
     {"type": "function", "function": {
-        "name": "generate_questions", "description": "根据简历与 JD 生成 8 条追问（口径/样本/归因/过程/边界）",
+        "name": "generate_questions", "description": "根据简历与 JD 生成 8 条追问（口径/样本/归因/边界）",
         "parameters": {"type": "object", "properties": {"n": {"type": "integer"}}, "required": ["n"]}}},
     {"type": "function", "function": {
         "name": "judge_answer", "description": "判定候选人对某条追问的回答，并给出下一层追问",

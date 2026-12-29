@@ -36,6 +36,50 @@ python cli.py --resume data/sample_resume.txt --jd data/sample_jd.txt
 streamlit run app.py                    # 浏览器打开 http://localhost:8501
 ```
 
+## 三种用法（别人怎么用）
+
+| 方式 | 适合谁 | 需要什么 |
+|---|---|---|
+| ① 在线网页 | 不想安装 Python 的人 | 部署者：Streamlit Cloud + 一个 key；使用者：打开链接、粘贴简历 |
+| ② 本地命令行 | 想在自己电脑上跑、用自己的 key | Python 3.10+、自己的 key |
+| ③ MCP 接入 | 在 WorkBuddy / Claude Desktop / Cursor 等 Agent 客户端里用 | 一个支持 MCP 的客户端、自己的 key |
+
+### ① 在线网页（推荐给同学和朋友）
+
+部署见下节「部署到 Streamlit Community Cloud」。上线后把链接发给对方，对方只需三步：
+
+1. 打开链接；
+2. 粘贴简历正文（先把姓名、电话、学校、公司名替换为占位符）与 JD（可空），点「开始」；
+3. 逐条作答，答完得到评分卡、薄弱点、改写建议，可下载 Markdown 复盘报告。
+
+网页版用的是部署者的 key，费用由部署者承担；简历只存在本次会话内存里，刷新或关闭即清空。
+
+### ② 本地命令行
+
+见上面「快速开始」，把 `data/sample_resume.txt`、`data/sample_jd.txt` 换成自己的文件即可（`data/inputs/` 已在 `.gitignore` 里，不会误传）。
+
+### ③ MCP 接入
+
+```bash
+pip install -r requirements-mcp.txt
+```
+
+然后在客户端配置里指向本仓库的 Python 与 `mcp_server.py`（路径换成你自己的）：
+
+```json
+{
+  "mcpServers": {
+    "resume-prober": {
+      "command": "/path/to/resume-prober/.venv/Scripts/python.exe",
+      "args": ["/path/to/resume-prober/mcp_server.py"],
+      "env": { "PYTHONIOENCODING": "utf-8" }
+    }
+  }
+}
+```
+
+`LLM_API_KEY` 写在仓库目录的 `.env` 里，不写进客户端配置。暴露 6 个工具：`extract_claims`、`search_question_bank`、`generate_questions`、`judge_answer`、`score_session`、`rewrite_suggestions`（后三个的模型调用需要 key）。
+
 ## 换模型只改 `.env` 三行
 
 | 平台 | LLM_BASE_URL | LLM_MODEL | 备注 |
@@ -83,6 +127,12 @@ resume-prober/
   data/               样例简历、样例 JD、追问库种子
   tests/              规则单测（12 个）
 ```
+
+## 当前限制
+
+- 只有文字版：没有语音、没有题目库模式；面试里问的是简历上的数字，不是通用面经题。
+- 没有账号系统：网页版刷新即清空、不保存历史；报告靠手动下载。
+- 改写建议里的数字如果记录里没有出现，会显示成 `【补：…】` 占位符，需要自己补真实口径。
 
 ## 不做清单
 

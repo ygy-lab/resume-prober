@@ -47,7 +47,7 @@ def search_question_bank(query: str, k: int = 3) -> list[dict]:
 
 @mcp.tool()
 def generate_questions(resume: str, jd: str = "", n: int = 8) -> list[dict]:
-    """生成 n 条追问（口径/样本/归因/过程/边界），每条引用简历原句。需要 .env 里的 LLM_API_KEY。"""
+    """生成 n 条追问（口径/样本/归因/边界），每条引用简历原句。需要 .env 里的 LLM_API_KEY。"""
     return [q.to_dict() for q in loop.generate_questions(resume, jd, n=n)]
 
 
